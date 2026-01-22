@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Neon Tic Tac Toe</title>
+
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: radial-gradient(circle, #0d0033, #000);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  color: white;
+}
+
+/* Start Screen */
+#startScreen {
+  text-align: center;
+}
+#startScreen button {
+  padding: 15px 40px;
+  font-size: 20px;
+  background: linear-gradient(45deg, #00f2ff, #ff00ff);
+  border: none;
+  color: white;
+  border-radius: 30px;
+  cursor: pointer;
+  box-shadow: 0 0 15px #00f2ff;
+}
+
+/* Game Screen */
+#gameScreen {
+  display: none;
+  text-align: center;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 90px);
+  grid-template-rows: repeat(3, 90px);
+  gap: 10px;
+  padding: 15px;
+  border-radius: 15px;
+  box-shadow: 0 0 20px #ff00ff;
+}
+
+.cell {
+  width: 90px;
+  height: 90px;
+  font-size: 60px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.05);
+  border: 2px solid #222;
+  color: cyan;
+  text-shadow: 0 0 15px cyan;
+}
+
+.cell.x {
+  color: #ff4cff;
+  text-shadow: 0 0 15px #ff4cff;
+}
+
+.win-line {
+  position: absolute;
+  width: 300px;
+  height: 4px;
+  background: cyan;
+  box-shadow: 0 0 20px cyan;
+  transform-origin: left center;
+  display: none;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .board {
+    grid-template-columns: repeat(3, 70px);
+    grid-template-rows: repeat(3, 70px);
+  }
+  .cell {
+    width: 70px;
+    height: 70px;
+    font-size: 45px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- START PAGE -->
+<div id="startScreen">
+  <h1>🔥 Tic Tac Toe</h1>
+  <button onclick="startGame()">Start Game</button>
+</div>
+
+<!-- GAME PAGE -->
+<div id="gameScreen">
+  <h2 id="status">Your Turn (O)</h2>
+  <div style="position:relative">
+    <div class="board" id="board"></div>
+    <div class="win-line" id="winLine"></div>
+  </div>
+  <br>
+  <button onclick="resetGame()" style="padding:10px 25px;border:none;border-radius:20px;background:#ff00ff;color:white;">Restart</button>
+</div>
+
+<script>
+let board = Array(9).fill(null);
+let player = "O";
+let computer = "X";
+let gameOver = false;
+
+function startGame() {
+  document.getElementById("startScreen").style.display = "none";
+  document.getElementById("gameScreen").style.display = "block";
+  createBoard();
+}
+
+function createBoard() {
+  const boardDiv = document.getElementById("board");
+  boardDiv.innerHTML = "";
+  board.forEach((_, i) => {
+    const cell = document.createElement("div");
+    cell.classList.add("cell");
+    cell.onclick = () => playerMove(i);
+    boardDiv.appendChild(cell);
+  });
+}
+
+function playerMove(i) {
+  if (board[i] || gameOver) return;
+  board[i] = player;
+  updateBoard();
+  if (checkWin(player)) return endGame("You Win!");
+  if (board.every(x => x)) return endGame("Draw!");
+  setTimeout(computerMove, 300);
+}
+
+function computerMove() {
+  let empty = board.map((v,i)=>v?null:i).filter(v=>v!==null);
+  let move = empty[Math.floor(Math.random()*empty.length)];
+  board[move] = computer;
+  updateBoard();
+  if (checkWin(computer)) return endGame("Computer Wins!");
+  if (board.every(x => x)) return endGame("Draw!");
+}
+
+function updateBoard() {
+  document.querySelectorAll(".cell").forEach((cell,i)=>{
+    cell.textContent = board[i];
+    cell.classList.remove("x");
+    if(board[i]=="X") cell.classList.add("x");
+  });
+}
+
+function checkWin(p) {
+  const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+  for(let w of wins){
+    if(w.every(i=>board[i]==p)){
+      showWinLine(w);
+      return true;
+    }
+  }
+  return false;
+}
+
+function showWinLine(win) {
+  const line = document.getElementById("winLine");
+  line.style.display = "block";
+
+  const pos = {
+    "0,1,2": "0deg,10px,45px",
+    "3,4,5": "0deg,10px,145px",
+    "6,7,8": "0deg,10px,245px",
+    "0,3,6": "90deg,10px,45px",
+    "1,4,7": "90deg,110px,45px",
+    "2,5,8": "90deg,210px,45px",
+    "0,4,8": "45deg,10px,45px",
+    "2,4,6": "-45deg,210px,45px"
+  };
+
+  let key = win.join(",");
+  let [rot,left,top] = pos[key].split(",");
+  line.style.transform = `rotate(${rot})`;
+  line.style.left = left;
+  line.style.top = top;
+}
+
+function endGame(msg) {
+  gameOver = true;
+  document.getElementById("status").textContent = msg;
+}
+
+function resetGame() {
+  board = Array(9).fill(null);
+  gameOver = false;
+  document.getElementById("winLine").style.display = "none";
+  document.getElementById("status").textContent = "Your Turn (O)";
+  createBoard();
+}
+</script>
+
+</body>
+</html>
